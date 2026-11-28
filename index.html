@@ -88,9 +88,77 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
  <button class="food" id="feed">🍎 GIVE APPLE +10 HP</button>
 </div>
 
-<div id="message">MOVE YOUR MOUSE TO INTERACT WITH YOUR CREATURE</div>
+<div id="message">MOVE YOUR MOUSE TO INTERACT WITH YOUR CREATURE</div
+                                                                 
+// ===== 영구 저장 시스템 =====
+const SAVE_KEY = "digital_dragon_save";
 
-<script>
+function loadGame() {
+  const saved = localStorage.getItem(SAVE_KEY);
+
+  if (saved) {
+    return JSON.parse(saved);
+  }
+
+  const newGame = {
+    hp: 100,
+    lastTime: Date.now(),
+    dead: false
+  };
+
+  localStorage.setItem(SAVE_KEY, JSON.stringify(newGame));
+  return newGame;
+}
+
+let game = loadGame();
+
+// 접속하지 않은 시간도 HP 감소
+function updateGame() {
+  if (game.dead) return;
+
+  const now = Date.now();
+  const elapsed = now - game.lastTime;
+  const lostHP = Math.floor(elapsed / 600000);
+
+  if (lostHP > 0) {
+    game.hp = Math.max(0, game.hp - lostHP);
+    game.lastTime += lostHP * 600000;
+  }
+
+  if (game.hp <= 0) {
+    game.hp = 0;
+    game.dead = true;
+  }
+
+  saveGame();
+}
+
+function saveGame() {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(game));
+}
+
+// 사과 먹이기
+function feedApple() {
+  if (game.dead) return;
+
+  game.hp = Math.min(100, game.hp + 10);
+  saveGame();
+}
+
+// 죽은 뒤 새 게임 시작
+function restartGame() {
+  game = {
+    hp: 100,
+    lastTime: Date.now(),
+    dead: false
+  };
+
+  saveGame();
+}
+
+// 1초마다 상태 갱신
+setInterval(updateGame, 1000);
+updateGame();<script>
 // PET SYSTEM
 const KEY="bitDragonPetV1";
 const INTERVAL=600000;
@@ -321,55 +389,8 @@ function dragon(){
  // NECK
  line(25,0,40,0,"#b3c6ff",5);
 
-// DIGITAL DRAGON HEAD
-ctx.save();
-
-ctx.beginPath();
-ctx.moveTo(38,-13);
-ctx.lineTo(48,-24);
-ctx.lineTo(68,-22);
-ctx.lineTo(83,-12);
-ctx.lineTo(99,-5);
-ctx.lineTo(105,0);
-ctx.lineTo(99,5);
-ctx.lineTo(83,12);
-ctx.lineTo(68,22);
-ctx.lineTo(48,24);
-ctx.lineTo(38,13);
-ctx.closePath();
-
-ctx.fillStyle="#101b3d";
-ctx.fill();
-ctx.strokeStyle="#9dbaff";
-ctx.lineWidth=2;
-glow("#557bff",20);
-ctx.stroke();
-
-// 0과 1로 채우기
-ctx.save();
-ctx.clip();
-
-for(let y=-20;y<22;y+=9){
-  for(let x=43;x<100;x+=9){
-    textBits(x,y,10);
-  }
-}
-ctx.restore();
-
-// 날카로운 턱
-line(80,10,105,19,"#a8caff",2);
-line(105,19,113,13,"#a8caff",2);
-line(80,-10,105,-19,"#a8caff",2);
-line(105,-19,113,-13,"#a8caff",2);
-
-// 눈
-ctx.beginPath();
-ctx.arc(76,-8,4,0,Math.PI*2);
-ctx.fillStyle="#00eaff";
-glow("#00cfff",25);
-ctx.fill();
-
-ctx.restore();
+ // HEAD
+ shell(57,0,23,20,4);
 
  // MANDIBLES
  line(70,-11,92,-22,"#c2d5ff",3);
@@ -430,5 +451,3 @@ animate();
 </script>
 </body>
 </html>
-
- 
