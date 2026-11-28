@@ -1,1 +1,290 @@
 
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIT DRAGON</title>
+<style>
+* {margin:0;padding:0;box-sizing:border-box}
+body {
+  background:#010208;
+  overflow:hidden;
+  cursor:crosshair;
+}
+canvas {display:block}
+#title {
+  position:fixed;
+  top:25px;left:28px;
+  color:#a5baff;
+  font:13px monospace;
+  letter-spacing:5px;
+  text-shadow:0 0 15px #668aff;
+  pointer-events:none;
+}
+#sub {
+  margin-top:9px;
+  font-size:10px;
+  color:#64749b;
+}
+</style>
+</head>
+<body>
+<div id="title">
+BIT DRAGON
+<div id="sub">DIGITAL CREATURE // 101010</div>
+</div>
+<canvas id="c"></canvas>
+
+<script>
+const canvas=document.getElementById("c");
+const ctx=canvas.getContext("2d");
+
+let W,H;
+let mouse={x:innerWidth/2,y:innerHeight/2};
+let bug={x:innerWidth/2-100,y:innerHeight/2,angle:0};
+let time=0;
+
+function resize(){
+  const d=devicePixelRatio||1;
+  W=innerWidth; H=innerHeight;
+  canvas.width=W*d;
+  canvas.height=H*d;
+  ctx.setTransform(d,0,0,d,0,0);
+}
+resize();
+addEventListener("resize",resize);
+
+addEventListener("pointermove",e=>{
+  mouse.x=e.clientX;
+  mouse.y=e.clientY;
+});
+
+function glow(color="#8aaaff",blur=12){
+  ctx.shadowColor=color;
+  ctx.shadowBlur=blur;
+}
+
+function digits(x,y,size=11,alpha=.9){
+  ctx.save();
+  ctx.font=`bold ${size}px monospace`;
+  ctx.fillStyle=`rgba(150,190,255,${alpha})`;
+  glow("#527bff",8);
+  ctx.fillText(Math.random()>.5?"1":"0",x,y);
+  ctx.restore();
+}
+
+function binaryLine(x1,y1,x2,y2,count=12){
+  for(let i=0;i<=count;i++){
+    let t=i/count;
+    digits(
+      x1+(x2-x1)*t,
+      y1+(y2-y1)*t,
+      10,
+      .95
+    );
+  }
+  ctx.beginPath();
+  ctx.moveTo(x1,y1);
+  ctx.lineTo(x2,y2);
+  ctx.strokeStyle="#769bff";
+  ctx.lineWidth=1;
+  glow();
+  ctx.stroke();
+}
+
+function binaryEllipse(x,y,rx,ry){
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+  ctx.clip();
+
+  for(let yy=y-ry;yy<y+ry;yy+=12){
+    for(let xx=x-rx;xx<x+rx;xx+=10){
+      digits(xx,yy,11,.9);
+    }
+  }
+
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+  ctx.strokeStyle="#91aaff";
+  ctx.lineWidth=1.5;
+  glow("#547cff",17);
+  ctx.stroke();
+}
+
+function wing(x,y,side){
+  ctx.save();
+
+  let flap=Math.sin(time*.12)*.25;
+  ctx.translate(x,y);
+  ctx.rotate(side*(.45+flap));
+
+  ctx.beginPath();
+  ctx.moveTo(0,0);
+  ctx.bezierCurveTo(-20,-45,-85,-100,-145,-68);
+  ctx.bezierCurveTo(-110,-30,-70,5,0,0);
+  ctx.closePath();
+
+  ctx.save();
+  ctx.clip();
+
+  ctx.fillStyle="rgba(30,65,160,.12)";
+  ctx.fill();
+
+  for(let yy=-100;yy<10;yy+=10){
+    for(let xx=-145;xx<5;xx+=12){
+      digits(xx,yy,10,.65);
+    }
+  }
+
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.moveTo(0,0);
+  ctx.quadraticCurveTo(-75,-85,-145,-68);
+  ctx.strokeStyle="#8c9fff";
+  ctx.lineWidth=2;
+  glow("#567cff",20);
+  ctx.stroke();
+
+  for(let i=1;i<6;i++){
+    let x2=-i*23;
+    let y2=-i*9;
+    binaryLine(0,0,x2,y2,5);
+  }
+
+  ctx.restore();
+}
+
+function leg(x,y,index,side){
+  const phase=time*.16+index*Math.PI+side;
+  const step=Math.sin(phase)*17;
+  const lift=Math.max(0,Math.cos(phase))*10;
+
+  let kneeX=x+step;
+  let kneeY=y+side*24-lift;
+  let footX=x+step*1.8+5;
+  let footY=y+side*49-lift;
+
+  binaryLine(x,y,kneeX,kneeY,5);
+  binaryLine(kneeX,kneeY,footX,footY,6);
+}
+
+function tail(){
+  ctx.beginPath();
+  ctx.moveTo(-85,0);
+  ctx.bezierCurveTo(
+    -135,-25+Math.sin(time*.04)*8,
+    -175,65,
+    -220,25+Math.sin(time*.04)*12
+  );
+  ctx.strokeStyle="#829dff";
+  ctx.lineWidth=4;
+  glow("#557aff",18);
+  ctx.stroke();
+
+  for(let i=0;i<19;i++){
+    let t=i/19;
+    let x=-85-135*t;
+    let y=0-25*Math.sin(t*Math.PI)+35*t;
+    digits(x,y,12,.95);
+  }
+
+  // 꼬리 끝
+  binaryLine(-220,25,-244,5,5);
+  binaryLine(-220,25,-245,48,5);
+}
+
+function creature(){
+  let dx=mouse.x-bug.x;
+  let dy=mouse.y-bug.y;
+  let distance=Math.hypot(dx,dy);
+
+  if(distance>5){
+    let target=Math.atan2(dy,dx);
+    let difference=Math.atan2(
+      Math.sin(target-bug.angle),
+      Math.cos(target-bug.angle)
+    );
+    bug.angle+=difference*.055;
+
+    // 마우스를 향해 기어가기
+    let speed=Math.min(distance*.025,3.2);
+    bug.x+=Math.cos(bug.angle)*speed;
+    bug.y+=Math.sin(bug.angle)*speed;
+  }
+
+  ctx.save();
+  ctx.translate(bug.x,bug.y);
+  ctx.rotate(bug.angle);
+
+  // 용의 날개
+  wing(-25,-5,-1);
+  wing(-25,5,1);
+
+  // 다리 6개
+  for(let i=0;i<3;i++){
+    let x=-60+i*29;
+    leg(x,-5,i,-1);
+    leg(x,5,i,1);
+  }
+
+  // 용의 꼬리
+  tail();
+
+  // 개미의 몸통
+  binaryEllipse(-65,0,28,20);
+  binaryEllipse(-25,0,24,19);
+  binaryEllipse(13,0,19,17);
+
+  // 목
+  binaryLine(25,0,47,0,8);
+
+  // 개미 + 용의 머리
+  binaryEllipse(62,0,20,17);
+
+  // 턱
+  binaryLine(72,-9,96,-18,6);
+  binaryLine(72,9,96,18,6);
+
+  // 뿔과 더듬이
+  binaryLine(54,-12,42,-38,7);
+  binaryLine(42,-38,27,-47,5);
+
+  binaryLine(54,12,42,38,7);
+  binaryLine(42,38,27,47,5);
+
+  // 눈
+  ctx.beginPath();
+  ctx.arc(69,-7,3.5,0,Math.PI*2);
+  ctx.fillStyle="#a4f2ff";
+  glow("#00cfff",22);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function background(){
+  for(let i=0;i<90;i++){
+    let x=(i*173)%W;
+    let y=(i*97)%H;
+    digits(x,y,9,.16);
+  }
+}
+
+function animate(){
+  time++;
+  ctx.clearRect(0,0,W,H);
+
+  background();
+  creature();
+
+  requestAnimationFrame(animate);
+}
+animate();
+</script>
+</body>
+</html>
