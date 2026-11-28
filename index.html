@@ -321,8 +321,55 @@ function dragon(){
  // NECK
  line(25,0,40,0,"#b3c6ff",5);
 
- // HEAD
- shell(57,0,23,20,4);
+// DIGITAL DRAGON HEAD
+ctx.save();
+
+ctx.beginPath();
+ctx.moveTo(38,-13);
+ctx.lineTo(48,-24);
+ctx.lineTo(68,-22);
+ctx.lineTo(83,-12);
+ctx.lineTo(99,-5);
+ctx.lineTo(105,0);
+ctx.lineTo(99,5);
+ctx.lineTo(83,12);
+ctx.lineTo(68,22);
+ctx.lineTo(48,24);
+ctx.lineTo(38,13);
+ctx.closePath();
+
+ctx.fillStyle="#101b3d";
+ctx.fill();
+ctx.strokeStyle="#9dbaff";
+ctx.lineWidth=2;
+glow("#557bff",20);
+ctx.stroke();
+
+// 0과 1로 채우기
+ctx.save();
+ctx.clip();
+
+for(let y=-20;y<22;y+=9){
+  for(let x=43;x<100;x+=9){
+    textBits(x,y,10);
+  }
+}
+ctx.restore();
+
+// 날카로운 턱
+line(80,10,105,19,"#a8caff",2);
+line(105,19,113,13,"#a8caff",2);
+line(80,-10,105,-19,"#a8caff",2);
+line(105,-19,113,-13,"#a8caff",2);
+
+// 눈
+ctx.beginPath();
+ctx.arc(76,-8,4,0,Math.PI*2);
+ctx.fillStyle="#00eaff";
+glow("#00cfff",25);
+ctx.fill();
+
+ctx.restore();
 
  // MANDIBLES
  line(70,-11,92,-22,"#c2d5ff",3);
